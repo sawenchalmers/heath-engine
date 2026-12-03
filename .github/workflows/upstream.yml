@@ -1,0 +1,40 @@
+# Fails when main is behind SB-Chalmers/ace-sim-api's main, so GitHub emails the maintainer about the failed run (#6).
+# A failure means: merge upstream into main by pull request (see HEATH.md).
+
+name: Upstream check
+
+on:
+  schedule:
+    - cron: '0 6 * * 1' # Mondays at 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  behind-upstream:
+    name: Compare main with ace-sim-api
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Fail if ace-sim-api has commits that main doesn't
+        run: |
+          git fetch --quiet https://github.com/SB-Chalmers/ace-sim-api.git main
+          missing=$(git log --oneline HEAD..FETCH_HEAD)
+          if [ -n "$missing" ]; then
+            count=$(printf '%s\n' "$missing" | wc -l)
+            echo "::error::main is $count commit(s) behind SB-Chalmers/ace-sim-api. Merge upstream by pull request (see HEATH.md)."
+            {
+              echo "## main is $count commit(s) behind ace-sim-api"
+              echo
+              echo '```'
+              echo "$missing"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "main includes everything on ace-sim-api's main."
