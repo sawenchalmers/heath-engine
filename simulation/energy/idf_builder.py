@@ -33,6 +33,7 @@ from honeybee_energy.schedule.ruleset import ScheduleRuleset
 from honeybee_energy.simulation.parameter import SimulationParameter
 from honeybee_energy.writer import model_to_idf
 
+from ..model import add_windows, sensor_grid
 from ..geometry import (context_shades, footprint_area, make_adiabatic, shade_windows, shading_depths,
                         shared_edges, storey, window_ratios)
 
@@ -117,17 +118,19 @@ PROGRAMS = {
 }
 
 
-def floor_groups(room: dict) -> list[list[int]]:
+def floor_groups(room: dict, alone=()) -> list[list[int]]:
     """Group floors that can share one zone with a multiplier.
 
-    The ground and top floors always stand alone. Consecutive middle floors are
-    merged unless their shared (adiabatic) walls differ.
+    The ground and top floors always stand alone, and so do the floors in
+    ``alone`` (the daylight floors of the Grasshopper model). Consecutive middle
+    floors are merged unless their shared (adiabatic) walls differ.
     """
     floors = room['floors']
     groups: list[list[int]] = []
     previous = None
     for floor in range(1, floors + 1):
-        key = (floor == 1, floor == floors, frozenset(shared_edges(room, floor)))
+        key = (floor == 1 or floor in alone, floor == floors or floor in alone,
+               frozenset(shared_edges(room, floor)))
         if key == previous and not key[0] and not key[1]:
             groups[-1].append(floor)
         else:
@@ -136,21 +139,27 @@ def floor_groups(room: dict) -> list[list[int]]:
     return groups
 
 
-def build_idf(room: dict, constructions: dict, building_program: str,
-              natural_ventilation: bool,
-              context_buildings: list[dict] | None = None) -> tuple[str, float, dict]:
-    """Generate a complete EnergyPlus IDF using honeybee-energy.
+def build_energy_model(room: dict, constructions: dict, building_program: str,
+                       natural_ventilation: bool,
+                       context_buildings: list[dict] | None = None,
+                       grasshopper: bool = False) -> Model:
+    """The Honeybee energy Model: rooms, windows, shades, program, constructions and ideal air.
 
-    Returns (idf_text, floor_area_m2, {ZONE NAME: multiplier}). The parser
-    needs the multipliers because EnergyPlus reports zone variables (people,
-    lights, windows...) for a single copy of a multiplied zone.
+    By default this is the model build_idf writes to EnergyPlus. With
+    ``grasshopper=True`` it is the one model the Grasshopper template builds
+    (grasshopper/README.md), which POST /v1/hbjson/detailed returns: the daylight floors
+    are zones of their own with their sensor grids, and every zone has the
+    detailed windows of the daylight model instead of one window per wall.
     """
     floors = room['floors']
     overhang, fin = shading_depths(room)
     construction_set = _construction_set_from_epsm(constructions)
+    daylight_floors = ()
+    if grasshopper:
+        daylight_floors = range(1, floors + 1) if room['simulate_all_floors'] else (room['selected_floor_number'],)
 
-    all_rooms = []
-    for group in floor_groups(room):
+    all_rooms, grids = [], []
+    for group in floor_groups(room, daylight_floors):
         first, last = group[0], group[-1]
         name = f'Floor_{first}' if first == last else f'Floors_{first}_{last}'
         r = storey(room, first, name)
@@ -165,19 +174,24 @@ def build_idf(room: dict, constructions: dict, building_program: str,
             elif str(f.type) == 'RoofCeiling':
                 f.boundary_condition = boundary_conditions.outdoors if last == floors else boundary_conditions.adiabatic
 
-        # One window per wall with the requested glazing ratio (HB Apertures by Ratio).
-        # Energy only needs glazed area and orientation; the daylight model keeps
-        # the individual windows. That one window gets an overhang and two fins as
-        # deep as the daylight model's, so cooling responds to reveals and
-        # overhangs. Shading every individual window instead costs ~15 s a run.
-        walls = [f for f in r.faces if str(f.type) == 'Wall']
-        shared = shared_edges(room, first)  # same for every floor in the group
-        for edge_index, (wall_face, ratio) in enumerate(zip(walls, window_ratios(room, walls))):
-            if edge_index in shared:
-                make_adiabatic(wall_face)
-            elif ratio > 0:
-                wall_face.apertures_by_ratio(ratio, 0.01)
-                shade_windows(wall_face, overhang, fin)
+        if grasshopper:
+            add_windows(r, room, first)  # every window, with its overhang and fins
+            if first in daylight_floors:
+                grids.append(sensor_grid(r, room, f'{name}_grid'))
+        else:
+            # One window per wall with the requested glazing ratio (HB Apertures by Ratio).
+            # Energy only needs glazed area and orientation; the daylight model keeps
+            # the individual windows. That one window gets an overhang and two fins as
+            # deep as the daylight model's, so cooling responds to reveals and
+            # overhangs. Shading every individual window instead costs ~15 s a run.
+            walls = [f for f in r.faces if str(f.type) == 'Wall']
+            shared = shared_edges(room, first)  # same for every floor in the group
+            for edge_index, (wall_face, ratio) in enumerate(zip(walls, window_ratios(room, walls))):
+                if edge_index in shared:
+                    make_adiabatic(wall_face)
+                elif ratio > 0:
+                    wall_face.apertures_by_ratio(ratio, 0.01)
+                    shade_windows(wall_face, overhang, fin)
 
         prog = program_type_by_identifier(PROGRAMS[building_program]).duplicate()
         # Natural ventilation: raise the cooling setpoint to 50 °C so the ideal
@@ -202,9 +216,23 @@ def build_idf(room: dict, constructions: dict, building_program: str,
         all_rooms.append(r)
 
     model = Model('Energy_Model', rooms=all_rooms)
-
     for shade in context_shades(context_buildings):
         model.add_shade(shade)
+    for grid in grids:
+        model.properties.radiance.add_sensor_grid(grid)
+    return model
+
+
+def build_idf(room: dict, constructions: dict, building_program: str,
+              natural_ventilation: bool,
+              context_buildings: list[dict] | None = None) -> tuple[str, float, dict]:
+    """Generate a complete EnergyPlus IDF using honeybee-energy.
+
+    Returns (idf_text, floor_area_m2, {ZONE NAME: multiplier}). The parser
+    needs the multipliers because EnergyPlus reports zone variables (people,
+    lights, windows...) for a single copy of a multiplied zone.
+    """
+    model = build_energy_model(room, constructions, building_program, natural_ventilation, context_buildings)
 
     # ── Generate IDF ─────────────────────────────────────────────────────────
     sim = SimulationParameter()
@@ -232,6 +260,6 @@ def build_idf(room: dict, constructions: dict, building_program: str,
     # A mismatched year causes EnergyPlus to skip all environment periods silently.
     sim_idf = re.sub(r' 2017,(\s+!- (?:start|end) year)', r' ,\1', sim_idf)
     idf_text = sim_idf + OUTPUTS + model_to_idf(model)
-    floor_area = footprint_area(room['footprint_coordinates']) * floors
-    multipliers = {r.identifier.upper(): r.multiplier for r in all_rooms}
+    floor_area = footprint_area(room['footprint_coordinates']) * room['floors']
+    multipliers = {r.identifier.upper(): r.multiplier for r in model.rooms}
     return idf_text, floor_area, multipliers

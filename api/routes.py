@@ -5,7 +5,11 @@ api.routes
   POST /v1/energy     energy only (annual totals, monthly balance, hourly loads)
   POST /v1/energy-rc  the same request and result, computed with EPSM RC (ISO 52016-1)
   POST /v1/simulate   both, run at the same time
-  POST /v1/grasshopper the same request as a Grasshopper definition (.ghx)
+  POST /v1/grasshopper/detailed  the request as a Grasshopper file with one detailed model (heath.ghx)
+  POST /v1/grasshopper/split     the same with the backend's daylight and energy models (heath_split.ghx)
+  POST /v1/hbjson/detailed       the heath.ghx model as a Honeybee file (.hbjson)
+  POST /v1/hbjson/energy         the /v1/energy model as a Honeybee file (.hbjson)
+  POST /v1/grasshopper           deprecated alias of /v1/grasshopper/detailed
 
 Each request is validated, put on a Celery queue, and answered when the
 worker is done. Identical requests share one job and abandoned jobs are
@@ -16,6 +20,7 @@ shortly after.
 from __future__ import annotations
 
 import asyncio
+import json
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import Response
@@ -85,17 +90,70 @@ async def simulate(body: SimulateRequest, request: Request):
     return {'daylight': daylight_result, 'energy': energy_result}
 
 
-@router.post('/grasshopper', responses={200: {'content': {'application/xml': {}}}})
+def _ghx(body: GrasshopperRequest, template: str, filename: str) -> Response:
+    payload = _payload(body)
+    payload.pop('pack', None)
+    return Response(
+        grasshopper_file(payload, template),
+        media_type='application/xml',
+        headers={'Content-Disposition': f'attachment; filename="{filename}"'},
+    )
+
+
+_GHX = {200: {'content': {'application/xml': {}}}}
+_HBJSON = {**_ERRORS, 200: {'content': {'application/json': {}}}}
+
+
+@router.post('/grasshopper/detailed', responses=_GHX)
+@router.post('/grasshopper', responses=_GHX, deprecated=True)
 async def grasshopper(body: GrasshopperRequest):
-    """The request as a Grasshopper definition that rebuilds the same model.
+    """The request as a Grasshopper definition with one model for daylight and energy.
 
     Open it in Rhino 8 with Ladybug Tools and Foton installed (see
     grasshopper/README.md). Nothing is simulated here.
     """
-    payload = _payload(body)
-    payload.pop('pack', None)
+    return _ghx(body, 'single', 'heath.ghx')
+
+
+@router.post('/grasshopper/split', responses=_GHX)
+async def grasshopper_split(body: GrasshopperRequest):
+    """The request as a Grasshopper definition that rebuilds the backend's two models.
+
+    A detailed daylight model of the daylight floor(s), like /v1/daylight, and
+    a simple energy model with one window per wall, like /v1/energy. Nothing is
+    simulated here.
+    """
+    return _ghx(body, 'split', 'heath_split.ghx')
+
+
+def _hbjson(result: dict) -> Response:
+    """The model a hbjson job returned, as a file download."""
     return Response(
-        grasshopper_file(payload),
-        media_type='application/xml',
-        headers={'Content-Disposition': 'attachment; filename="heath.ghx"'},
+        json.dumps(result['model']),
+        media_type='application/json',
+        headers={'Content-Disposition': 'attachment; filename="heath.hbjson"'},
     )
+
+
+@router.post('/hbjson/energy', responses=_HBJSON)
+async def hbjson_energy(body: EnergyRequest, request: Request):
+    """The Honeybee Model /v1/energy would simulate, as a downloadable .hbjson.
+
+    Same request as /v1/energy. The model (rooms, windows, shades, program,
+    EPSM constructions and ideal air) is built on an energy worker and nothing
+    is simulated. Open it with HB Model from HBJSON, or Model.from_hbjson.
+    """
+    return _hbjson(await wait(*submit(celery_app.hbjson, _payload(body)), request))
+
+
+@router.post('/hbjson/detailed', responses=_HBJSON)
+async def hbjson_detailed(body: EnergyRequest, request: Request):
+    """The Honeybee Model the /v1/grasshopper/detailed file builds, as a downloadable .hbjson.
+
+    Same request as /v1/energy. One model for daylight and energy, like the
+    Grasshopper template: detailed windows with overhangs and fins, the daylight
+    floor(s) as zones of their own with sensor grids, EPSM constructions,
+    program and ideal air. Nothing is simulated.
+    """
+    payload = {**_payload(body), 'detailed': True}
+    return _hbjson(await wait(*submit(celery_app.hbjson, payload), request))
