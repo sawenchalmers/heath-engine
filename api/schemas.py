@@ -190,8 +190,8 @@ class ContextMeshInput(BaseModel):
     """A neighbouring object as a mesh, e.g. from a site model; only casts shadows (daylight only, for now)."""
     vertices: list[list[FiniteFloat]] = Field(
         ..., min_length=3,
-        description='[[x, y, z], ...] in metres, z up, in the site frame like context_buildings: '
-                    'not turned by the room\'s orientation_offset.'
+        description='[[x, y, z], ...] in metres, z up, +Y north. Used as given: '
+                    'not rotated by the room\'s orientation_offset.'
     )
     faces: list[list[int]] = Field(
         ..., min_length=1,
