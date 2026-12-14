@@ -19,6 +19,7 @@ from simulation.geometry import footprint, signed_area
 
 MIN_FLOOR_AREA = 1.0  # m²; smaller footprints are slider accidents, not rooms
 MAX_CONTEXT_MESH_FACES = 50_000  # all context meshes of one request together; a campus within 200 m is ~10 000
+MAX_CONTEXT_MESH_VERTICES = 200_000  # likewise; a mesh rarely has more than 4 vertices per face
 
 
 # ── Building description ─────────────────────────────────────────────────────
@@ -211,11 +212,14 @@ class ContextMeshInput(BaseModel):
 
 
 def _check_context_mesh_size(meshes: list[ContextMeshInput]) -> list[ContextMeshInput]:
-    """Keep one request's context meshes within MAX_CONTEXT_MESH_FACES faces."""
+    """Keep one request's context meshes within MAX_CONTEXT_MESH_FACES faces and MAX_CONTEXT_MESH_VERTICES vertices."""
     faces = sum(len(mesh.faces) for mesh in meshes)
-    if faces > MAX_CONTEXT_MESH_FACES:
-        raise ValueError(f'context_meshes have {faces} faces; at most {MAX_CONTEXT_MESH_FACES} are accepted. '
-                         'Send only the context near the building.')
+    vertices = sum(len(mesh.vertices) for mesh in meshes)
+    for count, limit, what in ((faces, MAX_CONTEXT_MESH_FACES, 'faces'),
+                               (vertices, MAX_CONTEXT_MESH_VERTICES, 'vertices')):
+        if count > limit:
+            raise ValueError(f'context_meshes have {count} {what}; at most {limit} are accepted. '
+                             'Send only the context near the building.')
     return meshes
 
 

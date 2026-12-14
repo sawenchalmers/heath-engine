@@ -109,3 +109,12 @@ def test_too_many_context_mesh_faces_are_rejected(monkeypatch):
     DaylightRequest(room=ROOM, context_meshes=[MESH, MESH])
     with pytest.raises(ValidationError, match='at most 2'):
         DaylightRequest(room=ROOM, context_meshes=[MESH, MESH, MESH])
+
+
+def test_too_many_context_mesh_vertices_are_rejected(monkeypatch):
+    import api.schemas
+    monkeypatch.setattr(api.schemas, 'MAX_CONTEXT_MESH_VERTICES', 8)
+
+    DaylightRequest(room=ROOM, context_meshes=[MESH, MESH])
+    with pytest.raises(ValidationError, match='11 vertices; at most 8'):
+        DaylightRequest(room=ROOM, context_meshes=[MESH, MESH, {'vertices': MESH['vertices'][:3], 'faces': [[0, 1, 2]]}])
