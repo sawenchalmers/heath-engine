@@ -259,9 +259,9 @@ class TestContextMeshes:
         }
         model, _ = build_model(cfg(), [], [mesh])
 
-        assert len(model.shades) == 3
-        assert all(shade.is_detached for shade in model.shades)
-        assert all(len(shade.geometry.vertices) == 3 for shade in model.shades)
+        assert len(model.orphaned_shades) == 3
+        assert all(shade.is_detached for shade in model.orphaned_shades)
+        assert all(len(shade.geometry.vertices) == 3 for shade in model.orphaned_shades)
 
     @pytest.mark.parametrize('order', [[0, 1, 2, 3], [1, 2, 3, 0]], ids=['inward corner at 1', 'inward corner at 0'])
     def test_a_dart_shaped_quad_keeps_its_area(self, order):
@@ -269,7 +269,7 @@ class TestContextMeshes:
         dart = [[0, 0, 10], [2, 1, 10], [4, 0, 10], [2, 4, 10]]
         model, _ = build_model(cfg(), [], [{'vertices': [dart[i] for i in order], 'faces': [[0, 1, 2, 3]]}])
 
-        assert sum(shade.geometry.area for shade in model.shades) == pytest.approx(6.0)
+        assert sum(shade.geometry.area for shade in model.orphaned_shades) == pytest.approx(6.0)
 
     def test_slivers_are_skipped(self):
         mesh = {
@@ -278,7 +278,7 @@ class TestContextMeshes:
         }
         model, _ = build_model(cfg(), [], [mesh])
 
-        assert len(model.shades) == 1
+        assert len(model.orphaned_shades) == 1
 
     def test_context_buildings_and_meshes_together(self):
         building = {'footprint_coordinates': [[20, 0], [24, 0], [24, 4], [20, 4]], 'floors': 2,
@@ -286,4 +286,4 @@ class TestContextMeshes:
         mesh = {'vertices': [[30, 0, 0], [34, 0, 0], [34, 0, 6]], 'faces': [[0, 1, 2]]}
         model, _ = build_model(cfg(), [building], [mesh])
 
-        assert len(model.shades) == 6 + 1
+        assert len(model.orphaned_shades) == 6 + 1
