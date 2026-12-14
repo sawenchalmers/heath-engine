@@ -247,3 +247,43 @@ def test_shared_walls_follow_each_floor_in_all_floor_mode():
                                shared_floors_by_edge=[[], [1, 2], [], []]))
     shared = [[f for f in room.faces if str(f.type) == 'Wall'][1] for room in model.rooms]
     assert [str(wall.boundary_condition) for wall in shared] == ['Adiabatic', 'Adiabatic', 'Outdoors']
+
+
+# ── Context meshes ────────────────────────────────────────────────────────────
+
+class TestContextMeshes:
+    def test_quads_become_two_triangle_shades_and_triangles_one(self):
+        mesh = {
+            'vertices': [[20, 0, 0], [24, 0, 0], [24, 0, 6], [20, 0, 6], [22, 2, 8]],
+            'faces': [[0, 1, 2, 3], [3, 2, 4]],
+        }
+        model, _ = build_model(cfg(), [], [mesh])
+
+        assert len(model.orphaned_shades) == 3
+        assert all(shade.is_detached for shade in model.orphaned_shades)
+        assert all(len(shade.geometry.vertices) == 3 for shade in model.orphaned_shades)
+
+    @pytest.mark.parametrize('order', [[0, 1, 2, 3], [1, 2, 3, 0]], ids=['inward corner at 1', 'inward corner at 0'])
+    def test_a_dart_shaped_quad_keeps_its_area(self, order):
+        # A dart with its inward corner at (2, 1): 6 m²; split along the wrong diagonal, the triangles cover 10 m².
+        dart = [[0, 0, 10], [2, 1, 10], [4, 0, 10], [2, 4, 10]]
+        model, _ = build_model(cfg(), [], [{'vertices': [dart[i] for i in order], 'faces': [[0, 1, 2, 3]]}])
+
+        assert sum(shade.geometry.area for shade in model.orphaned_shades) == pytest.approx(6.0)
+
+    def test_slivers_are_skipped(self):
+        mesh = {
+            'vertices': [[20, 0, 0], [24, 0, 0], [24, 0, 6], [22, 0, 0]],
+            'faces': [[0, 1, 2], [0, 3, 1], [0, 0, 2]],  # a real triangle, one on a line, one with a repeated corner
+        }
+        model, _ = build_model(cfg(), [], [mesh])
+
+        assert len(model.orphaned_shades) == 1
+
+    def test_context_buildings_and_meshes_together(self):
+        building = {'footprint_coordinates': [[20, 0], [24, 0], [24, 4], [20, 4]], 'floors': 2,
+                    'floor_to_floor_height': 3.0}
+        mesh = {'vertices': [[30, 0, 0], [34, 0, 0], [34, 0, 6]], 'faces': [[0, 1, 2]]}
+        model, _ = build_model(cfg(), [building], [mesh])
+
+        assert len(model.orphaned_shades) == 6 + 1

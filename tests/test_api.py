@@ -151,3 +151,12 @@ def test_grasshopper_file_takes_a_single_wwr_like_heath_sends(client, path, file
     objects = dict(_objects(ET.fromstring(response.content)))
     for nick in ('wwr_north_', 'wwr_east_', 'wwr_south_', 'wwr_west_'):
         assert float(objects[nick].find(".//item[@name='Value']").text) == 0.45
+
+
+def test_job_key_reads_context_meshes_for_daylight_only():
+    from api.jobs import job_key
+
+    base = {'room': ROOM, 'context_buildings': [], 'epw': None, 'pack': True, 'daylight': {}, 'energy': ENERGY}
+    with_mesh = {**base, 'context_meshes': [{'vertices': [[0, 0, 0], [1, 0, 0], [1, 0, 1]], 'faces': [[0, 1, 2]]}]}
+    assert job_key('simulation.daylight', base) != job_key('simulation.daylight', with_mesh)
+    assert job_key('simulation.energy', base) == job_key('simulation.energy', with_mesh)

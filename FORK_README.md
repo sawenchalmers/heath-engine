@@ -2,7 +2,8 @@
 
 The simulation engine behind [Heath](https://github.com/sawenchalmers/heath.js): a fork of
 [SB-Chalmers/ace-sim-api](https://github.com/SB-Chalmers/ace-sim-api), kept equal to it apart from a few changes of
-our own. The README is upstream's; this file is ours, so merging upstream never conflicts with it.
+our own. The README is upstream's apart from a short note at the top pointing here; this file is ours, so
+merging upstream rarely conflicts.
 
 ## Keeping up with upstream
 
@@ -12,6 +13,26 @@ our own. The README is upstream's; this file is ours, so merging upstream never 
   to check the pull request against.
 - Keep our own changes small and separate, so they merge cleanly. Changes that fit upstream (e.g. `GET /v1/whoami`,
   #1) can be offered back to ace-sim-api as pull requests, case by case.
+
+## Commits
+
+Commit subjects follow [Conventional Commits](https://www.conventionalcommits.org/):
+`<type>(<optional scope>): <summary>`, e.g. `feat(daylight): accept context as meshes`. Commits merged from upstream
+keep their own style.
+
+## Our changes to the API
+
+Additions only, so ace-sim-api's clients keep working.
+
+- **`context_meshes`** (`/v1/daylight`, `/v1/simulate`): context as meshes, e.g. from a site model, next to
+  `context_buildings`' footprints. Each mesh is `vertices` (`[[x, y, z], ...]` in metres, z up, +Y north; used as
+  given: not rotated by the room's `orientation_offset`) and `faces` (3 or 4 vertex indices). Each face becomes a
+  detached shade in the daylight model; quads are split into triangles, and slivers under 0.01 m² are skipped. At
+  most 50 000 faces and 200 000 vertices per request, so send only the context near the building. Energy studies
+  ignore it for now, and so do the downloads (`/v1/grasshopper/*`, `/v1/hbjson/*`), which leave out
+  `context_buildings` from the daylight model too. The Chalmers campus within 200 m (about 10 000 faces) took a
+  3-storey annual study from about 0.7 s to 2–2.6 s on a laptop GPU (Foton `auto`), about half of the extra in
+  building the model.
 
 ## Releases
 

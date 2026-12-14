@@ -8,7 +8,7 @@ the shared_floors_by_edge field and clockwise footprints.
 import pytest
 from pydantic import ValidationError
 
-from api.schemas import RoomInput
+from api.schemas import ContextMeshInput, DaylightRequest, RoomInput
 
 ROOM = {'footprint_coordinates': [[0, 0], [8, 0], [8, 6], [0, 6]], 'floors': 3, 'wwr': 0.4}
 
@@ -81,3 +81,40 @@ def test_clockwise_footprint_is_reversed_with_its_edge_lists():
     assert cw.wwr_by_edge == edge_wwr
     model, grids = build_model(cw.to_simulation_dict())
     assert grids[0].count > 0 and len(model.rooms[0].apertures) > 0
+
+
+# ── Context meshes ────────────────────────────────────────────────────────────
+
+MESH = {'vertices': [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]], 'faces': [[0, 1, 2, 3]]}
+BROKEN_MESHES = {
+    'a 2-D vertex': ({'vertices': [[0, 0], [1, 0, 0], [1, 0, 1]]}, '3-D point'),
+    'a face with 5 corners': ({'faces': [[0, 1, 2, 3, 0]]}, '3 or 4'),
+    'an index past the end': ({'faces': [[0, 1, 4]]}, 'does not exist'),
+    'a negative index': ({'faces': [[0, 1, -1]]}, 'does not exist'),
+    'a NaN coordinate': ({'vertices': [[float('nan'), 0, 0], [1, 0, 0], [1, 0, 1]]}, 'finite'),
+    'an infinite coordinate': ({'vertices': [[float('inf'), 0, 0], [1, 0, 0], [1, 0, 1]]}, 'finite'),
+}
+
+
+@pytest.mark.parametrize('fields, message', BROKEN_MESHES.values(), ids=BROKEN_MESHES.keys())
+def test_broken_context_meshes_are_rejected(fields, message):
+    with pytest.raises(ValidationError, match=message):
+        ContextMeshInput(**{**MESH, **fields})
+
+
+def test_too_many_context_mesh_faces_are_rejected(monkeypatch):
+    import api.schemas
+    monkeypatch.setattr(api.schemas, 'MAX_CONTEXT_MESH_FACES', 2)
+
+    DaylightRequest(room=ROOM, context_meshes=[MESH, MESH])
+    with pytest.raises(ValidationError, match='at most 2'):
+        DaylightRequest(room=ROOM, context_meshes=[MESH, MESH, MESH])
+
+
+def test_too_many_context_mesh_vertices_are_rejected(monkeypatch):
+    import api.schemas
+    monkeypatch.setattr(api.schemas, 'MAX_CONTEXT_MESH_VERTICES', 8)
+
+    DaylightRequest(room=ROOM, context_meshes=[MESH, MESH])
+    with pytest.raises(ValidationError, match='11 vertices; at most 8'):
+        DaylightRequest(room=ROOM, context_meshes=[MESH, MESH, {'vertices': MESH['vertices'][:3], 'faces': [[0, 1, 2]]}])

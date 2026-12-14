@@ -78,3 +78,21 @@ def test_studies_share_one_engine_per_process(monkeypatch):
     assert made == [{'backend': 'reference'}]
     assert foton.Engine is real
     np.testing.assert_array_equal(first['df'], second['df'])
+
+
+def test_a_context_mesh_in_front_of_the_windows_lowers_daylight():
+    """A wall 40 m wide and 30 m tall, 2 m south of the room, sent as one quad."""
+    cfg = simulation_room(
+        footprint_coordinates=[[0, 0], [4, 0], [4, 4], [0, 4]],
+        wwr_by_cardinal={'north': 0.0, 'east': 0.0, 'south': 0.6, 'west': 0.0},
+        sensor_grid={'x_dim': 1.0, 'y_dim': 1.0, 'offset': 0.75},
+    )
+    wall = {'vertices': [[-18, -2, 0], [22, -2, 0], [22, -2, 30], [-18, -2, 30]], 'faces': [[0, 1, 2, 3]]}
+
+    open_model, grids = build_model(cfg)
+    shaded_model, _ = build_model(cfg, [], [wall])
+    count = sum(g.count for g in grids)
+    open_df = run_daylight(open_model, count, EPW, quality='preview')['df'].mean()
+    shaded_df = run_daylight(shaded_model, count, EPW, quality='preview')['df'].mean()
+
+    assert shaded_df < 0.5 * open_df

@@ -35,7 +35,7 @@ app = celery_app.app
 
 # The request fields each task actually reads.
 FIELDS = {
-    'simulation.daylight': ('room', 'context_buildings', 'epw', 'pack', 'daylight'),
+    'simulation.daylight': ('room', 'context_buildings', 'context_meshes', 'epw', 'pack', 'daylight'),
     'simulation.energy': ('room', 'context_buildings', 'epw', 'pack', 'energy'),
     'simulation.energy_rc': ('room', 'context_buildings', 'epw', 'pack', 'energy'),
     'simulation.hbjson': ('room', 'context_buildings', 'energy', 'detailed'),
