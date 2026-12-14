@@ -92,11 +92,22 @@ def _triangle_area(a, b, c) -> float:
     return math.sqrt(sum(value * value for value in cross)) / 2
 
 
+def _quad_triangles(quad: list[int], vertices: list) -> list[list[int]]:
+    """A quad's two triangles, split along the diagonal that gives the smaller total area.
+
+    For a convex quad both diagonals give the same area; for a dart-shaped (non-convex) one, the diagonal through
+    the inward corner is the one whose triangles don't overlap, and it gives the smaller area.
+    """
+    a, b, c, d = quad
+    splits = ([[a, b, c], [a, c, d]], [[a, b, d], [b, c, d]])
+    return min(splits, key=lambda split: sum(_triangle_area(*(vertices[i] for i in t)) for t in split))
+
+
 def context_mesh_shades(context_meshes: list[dict]) -> list:
     """Each context mesh as opaque detached triangle Shades (HB Shade), unrotated like context_shades.
 
-    Quads are split into two triangles, since a quad from a render mesh need not be flat. Triangles smaller
-    than MIN_CONTEXT_FACE_AREA are skipped rather than failing the request.
+    Quads are split into two triangles (see _quad_triangles), since a quad from a render mesh need not be flat
+    or convex. Triangles smaller than MIN_CONTEXT_FACE_AREA are skipped rather than failing the request.
     """
     from honeybee.shade import Shade
     from ladybug_geometry.geometry3d import Face3D, Point3D
@@ -105,7 +116,7 @@ def context_mesh_shades(context_meshes: list[dict]) -> list:
     for i, mesh in enumerate(context_meshes or []):
         vertices = mesh['vertices']
         for j, face in enumerate(mesh['faces']):
-            triangles = [face] if len(face) == 3 else [face[:3], [face[0], face[2], face[3]]]
+            triangles = [face] if len(face) == 3 else _quad_triangles(face, vertices)
             for k, triangle in enumerate(triangles):
                 corners = [vertices[index] for index in triangle]
                 if _triangle_area(*corners) < MIN_CONTEXT_FACE_AREA:

@@ -263,6 +263,14 @@ class TestContextMeshes:
         assert all(shade.is_detached for shade in model.shades)
         assert all(len(shade.geometry.vertices) == 3 for shade in model.shades)
 
+    @pytest.mark.parametrize('order', [[0, 1, 2, 3], [1, 2, 3, 0]], ids=['inward corner at 1', 'inward corner at 0'])
+    def test_a_dart_shaped_quad_keeps_its_area(self, order):
+        # A dart with its inward corner at (2, 1): 6 m²; split along the wrong diagonal, the triangles cover 10 m².
+        dart = [[0, 0, 10], [2, 1, 10], [4, 0, 10], [2, 4, 10]]
+        model, _ = build_model(cfg(), [], [{'vertices': [dart[i] for i in order], 'faces': [[0, 1, 2, 3]]}])
+
+        assert sum(shade.geometry.area for shade in model.shades) == pytest.approx(6.0)
+
     def test_slivers_are_skipped(self):
         mesh = {
             'vertices': [[20, 0, 0], [24, 0, 0], [24, 0, 6], [22, 0, 0]],
