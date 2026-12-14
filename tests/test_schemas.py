@@ -91,6 +91,8 @@ BROKEN_MESHES = {
     'a face with 5 corners': ({'faces': [[0, 1, 2, 3, 0]]}, '3 or 4'),
     'an index past the end': ({'faces': [[0, 1, 4]]}, 'does not exist'),
     'a negative index': ({'faces': [[0, 1, -1]]}, 'does not exist'),
+    'a NaN coordinate': ({'vertices': [[float('nan'), 0, 0], [1, 0, 0], [1, 0, 1]]}, 'finite'),
+    'an infinite coordinate': ({'vertices': [[float('inf'), 0, 0], [1, 0, 0], [1, 0, 1]]}, 'finite'),
 }
 
 

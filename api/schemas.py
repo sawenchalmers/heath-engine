@@ -13,7 +13,7 @@ from __future__ import annotations
 from typing import Any, Dict, Literal, Optional, Union
 
 from ladybug_geometry.geometry2d import Point2D, Polygon2D
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, Field, FiniteFloat, field_validator, model_validator
 
 from simulation.geometry import footprint, signed_area
 
@@ -187,7 +187,7 @@ class ContextBuildingInput(BaseModel):
 
 class ContextMeshInput(BaseModel):
     """A neighbouring object as a mesh, e.g. from a site model; only casts shadows (daylight only, for now)."""
-    vertices: list[list[float]] = Field(
+    vertices: list[list[FiniteFloat]] = Field(
         ..., min_length=3,
         description='[[x, y, z], ...] in metres: the same plan frame as footprint_coordinates, z up.'
     )
