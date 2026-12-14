@@ -16,8 +16,8 @@ from honeybee.room import Room
 from honeybee_radiance.sensor import Sensor
 from honeybee_radiance.sensorgrid import SensorGrid
 
-from .geometry import (context_mesh_shades, context_shades, make_adiabatic, shade_windows, shading_depths, shared_edges, storey,
-                       window_ratios)
+from .geometry import (context_mesh_shades, context_shades, make_adiabatic, shade_windows, shading_depths,
+                       shared_edges, storey, window_ratios)
 
 
 def add_windows(room: Room, cfg: dict, floor_number: int) -> None:
