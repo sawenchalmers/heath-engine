@@ -81,6 +81,40 @@ def storey(room: dict, floor: int, identifier: str):
     return Room.from_polyface3d(identifier, Polyface3D.from_offset_face(face, height))
 
 
+MIN_CONTEXT_FACE_AREA = 0.01  # m²; smaller faces (slivers in render meshes) cast no shade that matters
+
+
+def _triangle_area(a, b, c) -> float:
+    """Area of the triangle a, b, c (each an (x, y, z) sequence)."""
+    u = [b[k] - a[k] for k in range(3)]
+    w = [c[k] - a[k] for k in range(3)]
+    cross = (u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0])
+    return math.sqrt(sum(value * value for value in cross)) / 2
+
+
+def context_mesh_shades(context_meshes: list[dict]) -> list:
+    """Each context mesh as opaque detached triangle Shades (HB Shade), unrotated like context_shades.
+
+    Quads are split into two triangles, since a quad from a render mesh need not be flat. Triangles smaller
+    than MIN_CONTEXT_FACE_AREA are skipped rather than failing the request.
+    """
+    from honeybee.shade import Shade
+    from ladybug_geometry.geometry3d import Face3D, Point3D
+
+    shades = []
+    for i, mesh in enumerate(context_meshes or []):
+        vertices = mesh['vertices']
+        for j, face in enumerate(mesh['faces']):
+            triangles = [face] if len(face) == 3 else [face[:3], [face[0], face[2], face[3]]]
+            for k, triangle in enumerate(triangles):
+                corners = [vertices[index] for index in triangle]
+                if _triangle_area(*corners) < MIN_CONTEXT_FACE_AREA:
+                    continue
+                geometry = Face3D([Point3D(*corner) for corner in corners])
+                shades.append(Shade(f'ContextMesh_{i}_{j}_{k}', geometry, is_detached=True))
+    return shades
+
+
 def context_shades(context_buildings: list[dict]) -> list:
     """Each context building as opaque detached Shades (HB Shade), unrotated."""
     from honeybee.shade import Shade

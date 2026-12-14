@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from simulation.geometry import footprint, signed_area
 
 MIN_FLOOR_AREA = 1.0  # m²; smaller footprints are slider accidents, not rooms
+MAX_CONTEXT_MESH_FACES = 50_000  # all context meshes of one request together; a campus within 200 m is ~10 000
 
 
 # ── Building description ─────────────────────────────────────────────────────
@@ -184,6 +185,43 @@ class ContextBuildingInput(BaseModel):
         return _check_footprint(v)
 
 
+class ContextMeshInput(BaseModel):
+    """A neighbouring object as a mesh, e.g. from a site model; only casts shadows (daylight only, for now)."""
+    vertices: list[list[float]] = Field(
+        ..., min_length=3,
+        description='[[x, y, z], ...] in metres: the same plan frame as footprint_coordinates, z up.'
+    )
+    faces: list[list[int]] = Field(
+        ..., min_length=1,
+        description='Triangles or quads: 3 or 4 indices into vertices.'
+    )
+
+    @model_validator(mode='after')
+    def _check_mesh(self):
+        """Every vertex is [x, y, z] and every face has 3 or 4 indices that exist."""
+        if any(len(vertex) != 3 for vertex in self.vertices):
+            raise ValueError('Each context mesh vertex must be a 3-D point: [x, y, z].')
+        count = len(self.vertices)
+        for face in self.faces:
+            if len(face) not in (3, 4):
+                raise ValueError('Each context mesh face must have 3 or 4 vertex indices.')
+            if any(index < 0 or index >= count for index in face):
+                raise ValueError(f'A context mesh face points to a vertex that does not exist (there are {count}).')
+        return self
+
+
+def _check_context_mesh_size(meshes: list[ContextMeshInput]) -> list[ContextMeshInput]:
+    """Keep one request's context meshes within MAX_CONTEXT_MESH_FACES faces."""
+    faces = sum(len(mesh.faces) for mesh in meshes)
+    if faces > MAX_CONTEXT_MESH_FACES:
+        raise ValueError(f'context_meshes have {faces} faces; at most {MAX_CONTEXT_MESH_FACES} are accepted. '
+                         'Send only the context near the building.')
+    return meshes
+
+
+CONTEXT_MESHES_DESCRIPTION = 'Context as meshes; shades the daylight study only (energy studies ignore it).'
+
+
 # ── Requests ─────────────────────────────────────────────────────────────────
 
 Program = Literal['Office', 'Residential', 'Retail', 'School', 'Hospital', 'Industrial']
@@ -230,6 +268,13 @@ class _Base(BaseModel):
 class DaylightRequest(_Base):
     """Body of POST /v1/daylight."""
     daylight: DaylightOptions = Field(default_factory=DaylightOptions)
+    context_meshes: list[ContextMeshInput] = Field(default_factory=list, description=CONTEXT_MESHES_DESCRIPTION)
+
+    @field_validator('context_meshes')
+    @classmethod
+    def _context_mesh_size(cls, v):
+        """At most MAX_CONTEXT_MESH_FACES faces in all of the request's context meshes."""
+        return _check_context_mesh_size(v)
 
 
 class EnergyRequest(_Base):
@@ -241,6 +286,13 @@ class SimulateRequest(_Base):
     """Body of POST /v1/simulate."""
     daylight: DaylightOptions = Field(default_factory=DaylightOptions)
     energy: EnergyOptions
+    context_meshes: list[ContextMeshInput] = Field(default_factory=list, description=CONTEXT_MESHES_DESCRIPTION)
+
+    @field_validator('context_meshes')
+    @classmethod
+    def _context_mesh_size(cls, v):
+        """At most MAX_CONTEXT_MESH_FACES faces in all of the request's context meshes."""
+        return _check_context_mesh_size(v)
 
 
 class GrasshopperRequest(_Base):

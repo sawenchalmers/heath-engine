@@ -46,10 +46,10 @@ def _weather(epw: str | None, folder: str) -> tuple[str, str]:
     return path, 'uploaded'
 
 
-def build(room: dict, context: list[dict]):
-    """Rebuild the daylight Honeybee model and its sensor grids from the room."""
+def build(room: dict, context: list[dict], context_meshes: list[dict] | None = None):
+    """Rebuild the daylight Honeybee model and its sensor grids from the room and its context."""
     try:
-        return build_model(room, context)
+        return build_model(room, context, context_meshes)
     except Exception as exc:
         raise BadInput(f'Unable to build the model from room: {exc}') from exc
 
@@ -80,7 +80,7 @@ def daylight_job(request: dict) -> dict:
     pack = request.get('pack', True)
     with tempfile.TemporaryDirectory(prefix='daylight_') as folder:
         epw_path, weather = _weather(request.get('epw'), folder)
-        model, grids = build(request['room'], request.get('context_buildings', []))
+        model, grids = build(request['room'], request.get('context_buildings', []), request.get('context_meshes', []))
         sensor_count = sum(grid.count for grid in grids)
         if sensor_count == 0:
             spacing = request['room']['sensor_grid']

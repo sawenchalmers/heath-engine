@@ -13,6 +13,24 @@ our own. The README is upstream's; this file is ours, so merging upstream never 
 - Keep our own changes small and separate, so they merge cleanly. Changes that fit upstream (e.g. `GET /v1/whoami`,
   #1) can be offered back to ace-sim-api as pull requests, case by case.
 
+## Commits
+
+Commit subjects follow [Conventional Commits](https://www.conventionalcommits.org/):
+`<type>(<optional scope>): <summary>`, e.g. `feat(daylight): accept context as meshes`. Commits merged from upstream
+keep their own style.
+
+## Our changes to the API
+
+Additions only, so ace-sim-api's clients keep working.
+
+- **`context_meshes`** (`/v1/daylight`, `/v1/simulate`): context as meshes, e.g. from a site model, next to
+  `context_buildings`' footprints. Each mesh is `vertices` (`[[x, y, z], ...]` in metres, the same plan frame as
+  `footprint_coordinates`, z up) and `faces` (3 or 4 vertex indices). Each face becomes a detached shade in the
+  daylight model; quads are split into triangles, and slivers under 0.01 m² are skipped. At most 50 000 faces per
+  request, so send only the context near the building. Energy studies ignore it for now.
+  The Chalmers campus within 200 m (about 10 000 faces) took a 3-storey annual study from about 0.7 s to 2–2.6 s
+  on a laptop GPU (Foton `auto`), about half of the extra in building the model.
+
 ## Releases
 
 A release is tagged when it's deployed to the engine machine, not on every pull request.

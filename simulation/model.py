@@ -16,7 +16,7 @@ from honeybee.room import Room
 from honeybee_radiance.sensor import Sensor
 from honeybee_radiance.sensorgrid import SensorGrid
 
-from .geometry import (context_shades, make_adiabatic, shade_windows, shading_depths, shared_edges, storey,
+from .geometry import (context_mesh_shades, context_shades, make_adiabatic, shade_windows, shading_depths, shared_edges, storey,
                        window_ratios)
 
 
@@ -92,7 +92,7 @@ def sensor_grid(room: Room, cfg: dict, identifier: str) -> SensorGrid:
     return grid
 
 
-def build_model(room: dict, context_buildings: list[dict] | None = None):
+def build_model(room: dict, context_buildings: list[dict] | None = None, context_meshes: list[dict] | None = None):
     """The daylight Model and one SensorGrid per simulated floor (only the selected one by default)."""
     all_floors = room['simulate_all_floors']
     floor_count = room['floors']
@@ -110,7 +110,7 @@ def build_model(room: dict, context_buildings: list[dict] | None = None):
         Room.solve_adjacency(rooms)
 
     model = Model('Daylight_Model', rooms=rooms)
-    for shade in context_shades(context_buildings):
+    for shade in context_shades(context_buildings) + context_mesh_shades(context_meshes):
         model.add_shade(shade)
     for grid in grids:
         model.properties.radiance.add_sensor_grid(grid)
