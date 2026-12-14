@@ -1,5 +1,5 @@
 # Fails when main is behind SB-Chalmers/ace-sim-api's main, so GitHub emails the maintainer about the failed run (#6).
-# A failure means: merge upstream into main by pull request (see HEATH.md).
+# A failure means: merge upstream into main by pull request (see FORK_README.md).
 
 name: Upstream check
 
@@ -27,7 +27,7 @@ jobs:
           missing=$(git log --oneline HEAD..FETCH_HEAD)
           if [ -n "$missing" ]; then
             count=$(printf '%s\n' "$missing" | wc -l)
-            echo "::error::main is $count commit(s) behind SB-Chalmers/ace-sim-api. Merge upstream by pull request (see HEATH.md)."
+            echo "::error::main is $count commit(s) behind SB-Chalmers/ace-sim-api. Merge upstream by pull request (see FORK_README.md)."
             {
               echo "## main is $count commit(s) behind ace-sim-api"
               echo

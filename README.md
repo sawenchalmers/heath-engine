@@ -1,3 +1,7 @@
+> **heath-engine** is the simulation engine behind [Heath](https://github.com/sawenchalmers/heath.js), a fork of
+> [SB-Chalmers/ace-sim-api](https://github.com/SB-Chalmers/ace-sim-api). What the fork changes, how its releases are
+> made and its conventions: [FORK_README.md](FORK_README.md). The rest of this README is upstream's.
+
 # Simulation Service
 
 Send a compact building description and get daylight (Foton) and energy

@@ -2,7 +2,8 @@
 
 The simulation engine behind [Heath](https://github.com/sawenchalmers/heath.js): a fork of
 [SB-Chalmers/ace-sim-api](https://github.com/SB-Chalmers/ace-sim-api), kept equal to it apart from a few changes of
-our own. The README is upstream's; this file is ours, so merging upstream never conflicts with it.
+our own. The README is upstream's apart from a short note at the top pointing here; this file is ours, so
+merging upstream rarely conflicts.
 
 ## Keeping up with upstream
 
