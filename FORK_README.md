@@ -25,10 +25,12 @@ keep their own style.
 Additions only, so ace-sim-api's clients keep working.
 
 - **`context_meshes`** (`/v1/daylight`, `/v1/simulate`): context as meshes, e.g. from a site model, next to
-  `context_buildings`' footprints. Each mesh is `vertices` (`[[x, y, z], ...]` in metres, the same plan frame as
-  `footprint_coordinates`, z up) and `faces` (3 or 4 vertex indices). Each face becomes a detached shade in the
-  daylight model; quads are split into triangles, and slivers under 0.01 m² are skipped. At most 50 000 faces per
-  request, so send only the context near the building. Energy studies ignore it for now.
+  `context_buildings`' footprints. Each mesh is `vertices` (`[[x, y, z]`, ...] in metres, z up, in the site frame
+  like `context_buildings`: not turned by the room's `orientation_offset`) and `faces` (3 or 4 vertex indices). Each
+  face becomes a detached shade in the daylight model; quads are split into triangles, and slivers under 0.01 m² are
+  skipped. At most 50 000 faces and 200 000 vertices per request, so send only the context near the building.
+  Energy studies ignore it for now, and so do the downloads (`/v1/grasshopper/*`, `/v1/hbjson/*`), which leave out
+  `context_buildings` from the daylight model too.
   The Chalmers campus within 200 m (about 10 000 faces) took a 3-storey annual study from about 0.7 s to 2–2.6 s
   on a laptop GPU (Foton `auto`), about half of the extra in building the model.
 
