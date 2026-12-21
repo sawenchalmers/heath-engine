@@ -42,6 +42,7 @@ A release is tagged when it's deployed to the engine machine, not on every pull 
 2. Tag `main` as `vX.Y.Z` and publish a GitHub release whose notes name the ace-sim-api commit it includes and our
    own changes since the last release. The version in `api/main.py` stays upstream's, so it never clashes with a
    merge.
-3. Deploy on the engine machine: `git fetch --tags && git checkout vX.Y.Z && docker compose up -d --build`, as in
-   the README's Deployment section.
+3. Deploy on the engine machine: `git fetch --tags && git checkout vX.Y.Z`, then
+   `ENGINE_VERSION=$(git describe --tags --always) docker compose up -d --build`, so `/health` reports `vX.Y.Z` (a
+   build without it reports `dev`), as in the README's Deployment section.
 4. In heath.js, say which engine version it was tested against when it depends on a change.

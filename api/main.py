@@ -61,12 +61,16 @@ def root():
     return {'message': 'Simulation API', 'docs': '/docs'}
 
 
+# The deployed release, e.g. "v0.3.0" or "v0.2.0-12-g915350d", set at build time (FORK_README.md, Releases).
+ENGINE_VERSION = os.environ.get('ENGINE_VERSION') or 'dev'
+
+
 @app.get('/health')
 def health():
-    """Unauthenticated liveness check, also confirms Redis is reachable."""
+    """Unauthenticated liveness check with the engine's version, also confirms Redis is reachable."""
     try:
         with celery.connection_for_write() as connection:
             connection.ensure_connection(max_retries=1, timeout=2)
-        return {'status': 'ok'}
+        return {'status': 'ok', 'version': ENGINE_VERSION}
     except Exception as exc:
-        return JSONResponse(status_code=503, content={'status': 'degraded', 'message': str(exc)})
+        return JSONResponse(status_code=503, content={'status': 'degraded', 'version': ENGINE_VERSION, 'message': str(exc)})

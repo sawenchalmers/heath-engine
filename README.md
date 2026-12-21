@@ -24,7 +24,7 @@ join by starting workers against the same Redis.
 ```bash
 cp .env.example .env          # set APP_KEYS (one key per client app)
 docker compose up -d --build
-curl http://localhost:8000/health   # {"status":"ok"}
+curl http://localhost:8000/health   # {"status":"ok","version":"dev"}
 ```
 
 The GPU worker needs the NVIDIA driver and the
@@ -44,7 +44,7 @@ service and Foton runs on the CPU (much slower).
 | `POST` | `/v1/grasshopper/split` | The same with the backend's separate daylight and energy models (`heath_split.ghx`) |
 | `POST` | `/v1/hbjson/detailed` | The `/v1/energy` request as the `heath.ghx` model (`heath.hbjson`): detailed windows, daylight floor zones with sensor grids, energy properties |
 | `POST` | `/v1/hbjson/energy` | The same request as the model `/v1/energy` simulates (`heath.hbjson`), without running EnergyPlus |
-| `GET` | `/health` | Liveness (no key needed) |
+| `GET` | `/health` | Liveness and the engine's version (no key needed) |
 
 Full schemas are at `/docs`. A minimal request:
 
@@ -165,7 +165,8 @@ once per machine.
    - Leave `ENERGY_CONCURRENCY` and `DAYLIGHT_CONCURRENCY` unset: the workers
      size themselves from the cores and GPUs they see.
 
-4. **Start it:** `docker compose up -d --build --wait`
+4. **Start it:** `ENGINE_VERSION=$(git describe --tags --always) docker compose up -d --build --wait`
+   (`/health` then reports the checked-out version; without it, `dev`)
 
 5. **Check that Foton sees the GPU inside the container:**
 
@@ -180,8 +181,8 @@ once per machine.
    `python scripts/client.py --url http://<host>:8000 --key <key> --path /v1/daylight`.
    Without a key the API answers 401.
 
-To update: `git pull && docker compose up -d --build`. To roll back:
-`git checkout <commit> && docker compose up -d --build`.
+To update: `git pull && ENGINE_VERSION=$(git describe --tags --always) docker compose up -d --build`.
+To roll back: `git checkout <commit> && ENGINE_VERSION=$(git describe --tags --always) docker compose up -d --build`.
 
 Ubuntu installs security updates by itself (`unattended-upgrades`). Leave
 driver and Docker upgrades for a quiet day, not during a course.
