@@ -43,6 +43,8 @@ A release is tagged when it's deployed to the engine machine, not on every pull 
    own changes since the last release. The version in `api/main.py` stays upstream's, so it never clashes with a
    merge.
 3. Deploy on the engine machine: `git fetch --tags && git checkout vX.Y.Z`, then
-   `ENGINE_VERSION=$(git describe --tags --always) docker compose up -d --build`, so `/health` reports `vX.Y.Z` (a
-   build without it reports `dev`), as in the README's Deployment section.
+   `sudo ENGINE_VERSION=$(git describe --tags --always --dirty) docker compose up -d --build`. `/health` then reports
+   `vX.Y.Z`, or `vX.Y.Z-dirty` if a tracked file was edited on the machine; a build without the variable reports
+   `dev`. The variable goes after `sudo`, because sudo drops variables set before it. This is the version to check
+   against, not the `0.2.0` that `/docs` shows, which is upstream's (step 2).
 4. In heath.js, say which engine version it was tested against when it depends on a change.
