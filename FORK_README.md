@@ -1,9 +1,8 @@
 # heath-engine
 
 The simulation engine behind [Heath](https://github.com/sawenchalmers/heath.js): a fork of
-[SB-Chalmers/ace-sim-api](https://github.com/SB-Chalmers/ace-sim-api), kept equal to it apart from a few changes of
-our own. The README is upstream's apart from a short note at the top pointing here; this file is ours, so
-merging upstream rarely conflicts.
+[SB-Chalmers/ace-sim-api](https://github.com/SB-Chalmers/ace-sim-api). This file describes what is ours: releases,
+how we follow upstream, and our own changes.
 
 ## Keeping up with upstream
 
@@ -11,8 +10,13 @@ merging upstream rarely conflicts.
   `main` has commits that our `main` doesn't, and lists them; GitHub emails the maintainer about the failed run.
 - Then merge upstream by pull request, so CI checks it: a branch from `main`, `git merge upstream/main`, and an issue
   to check the pull request against.
-- Keep our own changes small and separate, so they merge cleanly. Changes that fit upstream (e.g. `GET /v1/whoami`,
-  #1) can be offered back to ace-sim-api as pull requests, case by case.
+- **What we follow upstream for** (decided 2026-12-21): the calculations, i.e. the daylight and energy models and
+  their bug fixes (`simulation/`, `worker/`). Keep our changes there small and additive, so those merges stay clean.
+- **What is ours:** the API, the deployment and the docs. Change them whenever heath-engine needs it, without bending
+  them to match upstream; API changes stay additive, so clients keep working. When a merge conflicts in the README or
+  the API, keep our version and bring over anything upstream's change adds that we need.
+- Changes that fit upstream (e.g. `GET /v1/whoami`, #1) can be offered back to ace-sim-api as pull requests, case by
+  case.
 
 ## Commits
 
@@ -42,6 +46,9 @@ A release is tagged when it's deployed to the engine machine, not on every pull 
 2. Tag `main` as `vX.Y.Z` and publish a GitHub release whose notes name the ace-sim-api commit it includes and our
    own changes since the last release. The version in `api/main.py` stays upstream's, so it never clashes with a
    merge.
-3. Deploy on the engine machine: `git fetch --tags && git checkout vX.Y.Z && docker compose up -d --build`, as in
-   the README's Deployment section.
+3. Deploy on the engine machine: `git fetch --tags && git checkout vX.Y.Z`, then
+   `sudo ENGINE_VERSION=$(git describe --tags --always --dirty) docker compose up -d --build`. `/health` then reports
+   `vX.Y.Z`, or `vX.Y.Z-dirty` if a tracked file was edited on the machine; a build without the variable reports
+   `dev`. The variable goes after `sudo`, because sudo drops variables set before it. This is the version to check
+   against, not the `0.2.0` that `/docs` shows, which is upstream's (step 2).
 4. In heath.js, say which engine version it was tested against when it depends on a change.

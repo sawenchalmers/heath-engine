@@ -9,7 +9,11 @@
 # slow leak cannot build up during a long class.
 
 x-app: &app
-  build: .
+  build:
+    context: .
+    # The version /health reports: ENGINE_VERSION=$(git describe --tags --always) docker compose up -d --build
+    args:
+      ENGINE_VERSION: ${ENGINE_VERSION:-dev}
   image: simulation-service
   env_file: .env
   restart: unless-stopped

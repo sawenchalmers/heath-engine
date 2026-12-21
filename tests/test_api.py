@@ -48,6 +48,43 @@ def test_daylight_and_energy_endpoints(client):
     assert post(client, '/v1/energy', {'room': ROOM, 'energy': ENERGY}).status_code == 200
 
 
+class _BrokerConnection:
+    """Stands in for Celery's broker connection: always connects."""
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def ensure_connection(self, **kwargs):
+        return self
+
+
+class _DownBrokerConnection(_BrokerConnection):
+    """Stands in for Celery's broker connection: Redis can't be reached."""
+
+    def ensure_connection(self, **kwargs):
+        raise ConnectionError('redis is down')
+
+
+def test_health_reports_the_engine_version(client, monkeypatch):
+    monkeypatch.setattr('api.main.ENGINE_VERSION', 'v9.9.9')
+    monkeypatch.setattr('api.main.celery.connection_for_write', _BrokerConnection)
+    response = client.get('/health')
+    assert response.status_code == 200
+    assert response.json() == {'status': 'ok', 'version': 'v9.9.9'}
+
+
+def test_health_reports_the_version_when_degraded(client, monkeypatch):
+    monkeypatch.setattr('api.main.ENGINE_VERSION', 'v9.9.9')
+    monkeypatch.setattr('api.main.celery.connection_for_write', _DownBrokerConnection)
+    response = client.get('/health')
+    assert response.status_code == 503
+    assert response.json()['status'] == 'degraded'
+    assert response.json()['version'] == 'v9.9.9'
+
+
 def test_wrong_key_is_rejected(client):
     response = post(client, '/v1/daylight', {'room': ROOM}, key='wrong')
     assert response.status_code == 401

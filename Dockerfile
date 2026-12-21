@@ -38,5 +38,9 @@ COPY simulation/ simulation/
 COPY weather/ weather/
 COPY grasshopper/ grasshopper/
 
+# Reported by /health; docker-compose.yml passes it from the shell (FORK_README.md, Releases).
+ARG ENGINE_VERSION=dev
+ENV ENGINE_VERSION=${ENGINE_VERSION}
+
 EXPOSE 8000
 CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]

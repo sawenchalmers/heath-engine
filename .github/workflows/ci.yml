@@ -14,7 +14,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Build image
-        run: docker build -t simulation-service .
+        run: docker build --build-arg ENGINE_VERSION=ci-test -t simulation-service .
 
       - name: Unit and API tests
         run: |
@@ -30,6 +30,9 @@ jobs:
           printf 'services:\n  daylight:\n    deploy: !reset {}\n' > ci.override.yml
           docker compose -f docker-compose.yml -f ci.override.yml up -d --wait
           docker compose ps
+          # /health reports the version the image was built with.
+          docker compose -f docker-compose.yml -f ci.override.yml exec -T api \
+            python -c "import json, urllib.request; v = json.load(urllib.request.urlopen('http://localhost:8000/health'))['version']; assert v == 'ci-test', v"
           # A tiny room at preview quality, so the CPU fallback answers in seconds.
           echo '{"room": {"footprint_coordinates": [[0,0],[4,0],[4,3],[0,3]], "wwr": 0.4,
                  "sensor_grid": {"x_dim": 1.0, "y_dim": 1.0}}, "daylight": {"quality": "preview"}}' > scripts/ci-room.json
