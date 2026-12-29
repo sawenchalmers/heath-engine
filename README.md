@@ -245,7 +245,7 @@ EnergyPlus gets:
 - per-facade window ratio, with shared walls as adiabatic party walls;
 - the overhang, context buildings, and the building's own wings shading each other
   (L, U and courtyard plans);
-- the EPSM constructions and the Honeybee program's loads and schedules;
+- the constructions and the Honeybee program's loads and schedules;
 - ideal air, and natural ventilation.
 
 Window fins are not modelled. A run takes about 0.1 s, against 2 to 4 s for EnergyPlus.

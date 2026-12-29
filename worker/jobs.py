@@ -115,7 +115,7 @@ def daylight_job(request: dict) -> dict:
 
 
 def energy_job(request: dict) -> dict:
-    """Fetch constructions from EPSM, run EnergyPlus, return totals and load profiles."""
+    """Get the constructions (from EPSM or their properties), run EnergyPlus, return totals and load profiles."""
     started = time.perf_counter()
     opts = request['energy']
     pack = request.get('pack', True)
