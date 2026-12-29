@@ -2,6 +2,7 @@
 
 import pytest
 
+from simulation.energy import epsm_client
 from simulation.energy.construction_from_properties import construction_from_properties
 from simulation.energy.idf_builder import _construction_set_from_epsm
 
@@ -21,3 +22,8 @@ def test_floor_is_one_layer():
     (layer,) = _construction_set_from_epsm({'floor': floor}).floor_set.interior_construction.materials
     assert 1 / (layer.r_value + 0.17) == pytest.approx(0.4)
     assert layer.density * layer.specific_heat * layer.thickness / 1000 == pytest.approx(285)
+
+
+def test_epsm_is_not_contacted_when_no_construction_is_given_by_name(monkeypatch):
+    monkeypatch.setattr(epsm_client, '_catalogue', lambda: pytest.fail('EPSM was contacted'))
+    assert epsm_client.fetch_constructions({}) == {}

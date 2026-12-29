@@ -48,6 +48,8 @@ def fetch_constructions(names: dict) -> dict:
 
     Raises ``LookupError`` when a requested construction name is not in EPSM.
     """
+    if not names:
+        return {}  # nothing to look up, so no need to contact EPSM
     by_name, material_by_name = _catalogue()
     missing = sorted({name for name in names.values() if name not in by_name})
     if missing:
