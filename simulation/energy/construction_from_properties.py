@@ -1,7 +1,10 @@
 """A construction given by its properties instead of an EPSM name.
 
-It becomes a record like the ones EPSM gives (see epsm_client.py), so EnergyPlus, EPSM RC and
-the model downloads use it like any other construction.
+A work-around for heath.js 1.0: a U-value alone says nothing about thermal mass, so we make up layers that
+have the given U-value and heat capacity. To be replaced by constructions with real layers (heath.js#182).
+
+The result is a record like the ones EPSM gives (see epsm_client.py), so EnergyPlus, EPSM RC and the model
+downloads can all use it.
 """
 
 from __future__ import annotations
@@ -15,7 +18,8 @@ MASS_RESISTANCE = 0.05
 # Very light, so the insulation stores almost no heat itself.
 INSULATION_DENSITY = 5.0  # kg/m3
 # Placeholders: the conductivity and density are calculated from these, so other values give the same result.
-INSULATION_THICKNESS, MASS_THICKNESS = 0.2, 0.1  # m
+# EPSM RC refuses conductivities under 0.01 W/mK, which thinner layers would get at the lowest U-values.
+INSULATION_THICKNESS, MASS_THICKNESS = 0.2, 0.2  # m
 SPECIFIC_HEAT = 1000.0  # J/kgK
 
 

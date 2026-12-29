@@ -45,6 +45,8 @@ Additions only, so ace-sim-api's clients keep working.
     EPSM's U-values): insulation on the outside, and on the inside a layer with the heat capacity. A floor, between two
     storeys, is one even layer. Heat capacity: about 20 is light (timber), 165 medium (10 cm of brick) and 390 heavy
     (20 cm of concrete). Allowed: U-value 0.05–4, heat capacity 5–400.
+    These made-up layers are a work-around for heath.js 1.0, to be replaced by constructions with real layers
+    (sawenchalmers/heath.js#182).
   - window: `{"u_value_w_m2k": 0.9, "g_value": 0.5}`. Allowed: U-value 0.3–6, g-value 0.05–0.9. EPSM windows
     keep a fixed g-value of 0.40.
 

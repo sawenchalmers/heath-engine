@@ -135,3 +135,10 @@ def test_unknown_constructions_are_client_errors(monkeypatch):
     monkeypatch.setattr(jobs, 'fetch_constructions', missing)
     with pytest.raises(jobs.BadInput, match='not found'):
         jobs.energy_rc_job(request())
+
+
+def test_accepts_the_lowest_u_value_for_constructions_from_properties():
+    lowest = {'u_value_w_m2k': 0.05, 'heat_capacity_kj_m2k': 165}
+    constructions = {'wall': lowest, 'floor': lowest, 'roof': lowest}
+    result = jobs.energy_rc_job({**request(), 'energy': {**ENERGY, 'constructions': constructions}})
+    assert result['heating_demand_kwh_m2'] > 0
