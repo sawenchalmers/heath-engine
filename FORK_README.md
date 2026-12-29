@@ -40,10 +40,11 @@ Additions only, so ace-sim-api's clients keep working.
 
 - **Constructions from properties** (`energy.constructions` in every request that has it): each of `wall`, `floor`, `roof` and
   `window` takes either an EPSM name, as before, or an object with the construction's properties:
-  - wall, floor, roof: `{"u_value_w_m2k": 0.2, "heat_capacity_kj_m2k": 165}`. It is simulated as
-    one uniform layer that reaches the U-value (with 0.17 m²K/W of surface resistance, as in EPSM's U-values), so
-    where the insulation sits doesn't matter. Heat capacity: about 20 is light (timber with insulation), 165 medium
-    (brick with insulation) and 390 heavy (concrete).
+  - wall, floor, roof: `{"u_value_w_m2k": 0.2, "heat_capacity_kj_m2k": 165}`. A wall or
+    roof is simulated as two layers that together reach the U-value (with 0.17 m²K/W of surface resistance, as in
+    EPSM's U-values): insulation on the outside, and on the inside a layer with the heat capacity. A floor, between two
+    storeys, is one even layer. Heat capacity: about 20 is light (timber), 165 medium (10 cm of brick) and 390 heavy
+    (20 cm of concrete).
   - window: `{"u_value_w_m2k": 0.9, "g_value": 0.5}`. EPSM windows keep the fixed 0.40.
 
   An engine without this rejects the object with a 422, so a client never gets results for another construction. The

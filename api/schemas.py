@@ -241,11 +241,8 @@ class DaylightOptions(BaseModel):
 
 
 class OpaqueConstruction(BaseModel):
-    """A wall, floor or roof given by its properties instead of an EPSM name; simulated as one uniform layer.
-
-    EnergyPlus can't solve layers much heavier and better insulated than these limits.
-    """
-    u_value_w_m2k: float = Field(..., ge=0.05, le=5, description='Including surface resistances (0.17 m2K/W).')
+    """A wall, floor or roof given by its properties instead of an EPSM name; simulated as insulation outside a heavier layer (a floor: one even layer)."""
+    u_value_w_m2k: float = Field(..., ge=0.05, le=4, description='Including surface resistances (0.17 m2K/W).')
     heat_capacity_kj_m2k: float = Field(
         ..., ge=5, le=400, description='Heat stored per m2 and degree: about 20 light, 165 medium, 390 heavy.')
 
