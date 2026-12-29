@@ -38,6 +38,18 @@ Additions only, so ace-sim-api's clients keep working.
   3-storey annual study from about 0.7 s to 2–2.6 s on a laptop GPU (Foton `auto`), about half of the extra in
   building the model.
 
+- **Constructions from properties** (`energy.constructions` in every request that has it): each of `wall`, `floor`, `roof` and
+  `window` takes either an EPSM name, as before, or an object with the construction's properties:
+  - wall, floor, roof: `{"u_value_w_m2k": 0.2, "heat_capacity_kj_m2k": 165}`. It is simulated as
+    one uniform layer that reaches the U-value (with 0.17 m²K/W of surface resistance, as in EPSM's U-values), so
+    where the insulation sits doesn't matter. Heat capacity: about 20 is light (timber with insulation), 165 medium
+    (brick with insulation) and 390 heavy (concrete).
+  - window: `{"u_value_w_m2k": 0.9, "g_value": 0.5}`. EPSM windows keep the fixed 0.40.
+
+  An engine without this rejects the object with a 422, so a client never gets results for another construction. The
+  Grasshopper files (`/v1/grasshopper/*`) look constructions up in EPSM by name, so they reject these for now;
+  `/v1/hbjson/*` supports them.
+
 ## Releases
 
 A release is tagged when it's deployed to the engine machine, not on every pull request.

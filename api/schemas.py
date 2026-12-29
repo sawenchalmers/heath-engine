@@ -10,7 +10,7 @@ typed arrays, see ``worker.packing``) unless the client asks for plain JSON.
 
 from __future__ import annotations
 
-from typing import Any, Dict, Literal, Optional, Union
+from typing import Annotated, Any, Dict, Literal, Optional, Union
 
 from ladybug_geometry.geometry2d import Point2D, Polygon2D
 from pydantic import BaseModel, Field, FiniteFloat, field_validator, model_validator
@@ -240,17 +240,36 @@ class DaylightOptions(BaseModel):
     quality: Literal['preview', 'final'] = 'preview'
 
 
-class ConstructionNames(BaseModel):
-    """Construction names as listed by the EPSM service."""
-    wall: str = Field(..., min_length=1)
-    floor: str = Field(..., min_length=1)
-    roof: str = Field(..., min_length=1)
-    window: str = Field(..., min_length=1)
+class OpaqueConstruction(BaseModel):
+    """A wall, floor or roof given by its properties instead of an EPSM name; simulated as one uniform layer.
+
+    EnergyPlus can't solve layers much heavier and better insulated than these limits.
+    """
+    u_value_w_m2k: float = Field(..., ge=0.05, le=5, description='Including surface resistances (0.17 m2K/W).')
+    heat_capacity_kj_m2k: float = Field(
+        ..., ge=5, le=400, description='Heat stored per m2 and degree: about 20 light, 165 medium, 390 heavy.')
+
+
+class WindowConstruction(BaseModel):
+    """A window given by its properties instead of an EPSM name."""
+    u_value_w_m2k: float = Field(..., ge=0.3, le=6)
+    g_value: float = Field(..., ge=0.05, le=0.95, description='Solar heat gain coefficient (SHGC).')
+
+
+EpsmName = Annotated[str, Field(min_length=1)]
+
+
+class Constructions(BaseModel):
+    """Per element: a construction's name as listed by the EPSM service, or its properties."""
+    wall: Union[EpsmName, OpaqueConstruction]
+    floor: Union[EpsmName, OpaqueConstruction]
+    roof: Union[EpsmName, OpaqueConstruction]
+    window: Union[EpsmName, WindowConstruction]
 
 
 class EnergyOptions(BaseModel):
     """What the energy job needs."""
-    constructions: ConstructionNames = Field(description='EPSM construction names.')
+    constructions: Constructions = Field(description='EPSM construction names, or constructions given by their properties.')
     building_program: Program = 'Office'
     natural_ventilation: bool = False
 
@@ -304,6 +323,14 @@ class GrasshopperRequest(_Base):
     """Body of POST /v1/grasshopper/detailed and /split: a /v1/simulate body, energy optional."""
     daylight: DaylightOptions = Field(default_factory=DaylightOptions)
     energy: Optional[EnergyOptions] = None
+
+    @field_validator('energy')
+    @classmethod
+    def _only_epsm_names(cls, v):
+        """The Grasshopper file looks its constructions up in EPSM by name, so it can't hold ones given by properties yet."""
+        if v and not all(isinstance(construction, str) for _, construction in v.constructions):
+            raise ValueError('The Grasshopper file supports only EPSM constructions so far, not ones given by their properties.')
+        return v
 
 
 # ── Responses ────────────────────────────────────────────────────────────────

@@ -38,6 +38,10 @@ from ..geometry import (context_shades, footprint_area, make_adiabatic, shade_wi
                         shared_edges, storey, window_ratios)
 
 
+# Solar heat gain coefficient (g-value) of windows without one, which are all of EPSM's.
+DEFAULT_SHGC = 0.40
+
+
 def _safe_id(name: str) -> str:
     """Convert an arbitrary string to a safe EnergyPlus identifier."""
     return re.sub(r'[^A-Za-z0-9_\-]', '_', name)[:100]
@@ -62,10 +66,10 @@ def _construction_set_from_epsm(constructions: dict) -> ConstructionSet:
         return OpaqueConstruction(_safe_id(record['name']), materials)
 
     def _window(record: dict) -> WindowConstruction:
-        """Simple glazing system from the EPSM U-value (SHGC fixed at 0.40)."""
+        """Simple glazing system from the U-value and the g-value, if the record has one."""
         u_value = record.get('u_value_w_m2k', 2.0)
         name = _safe_id(record['name']) + '_glaz'
-        glaz = EnergyWindowMaterialSimpleGlazSys(name, u_value, 0.40)
+        glaz = EnergyWindowMaterialSimpleGlazSys(name, u_value, record.get('g_value', DEFAULT_SHGC))
         return WindowConstruction(_safe_id(record['name']), [glaz])
 
     cs = ConstructionSet('EPSM_ConstructionSet')

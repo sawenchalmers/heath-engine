@@ -10,7 +10,7 @@ The model mirrors what idf_builder.py gives EnergyPlus, so /v1/energy-rc and
 - an overhang as deep as the wall plus any extra depth (the fins are not modelled);
 - context buildings as neighbours that shade direct and diffuse sky radiation;
 - the EPSM constructions for wall, roof and interior floors, Honeybee's generic
-  ground slab, and simple glazing with SHGC 0.40;
+  ground slab, and simple glazing with SHGC 0.40 unless the window gives a g-value;
 - the Honeybee program's loads, schedules, setpoints, infiltration and outdoor air;
 - an ideal air system without heat recovery, with cooling off under natural ventilation;
 - EnergyPlus's default 18 °C ground boundary.
@@ -26,9 +26,8 @@ from functools import lru_cache
 import numpy as np
 
 from ..geometry import cardinal, footprint, footprint_area, shading_depths
-from .idf_builder import PROGRAMS
+from .idf_builder import DEFAULT_SHGC, PROGRAMS
 
-SHGC = 0.40  # the backend's simple glazing system
 MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 # The 2017 calendar the backend's EnergyPlus run uses starts on a Sunday, like Core's 2023.
 _FIRST_MONDAY = 1
@@ -158,7 +157,7 @@ def _construction_set(constructions: dict, reference):
     elements[E.INTERMEDIATE_FLOOR] = _element('floor', E.INTERMEDIATE_FLOOR, _layers(constructions['floor']))
     elements[E.WINDOW] = WindowElement(
         name='window', archetype='heath', u_value=float(constructions['window'].get('u_value_w_m2k', 2.0)),
-        shgc=SHGC)
+        shgc=float(constructions['window'].get('g_value', DEFAULT_SHGC)))
     return ConstructionSet(elements=elements)
 
 

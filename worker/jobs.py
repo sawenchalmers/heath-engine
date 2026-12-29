@@ -19,6 +19,7 @@ import numpy as np
 from . import packing
 from simulation.energy.epsm_client import fetch_constructions
 from simulation.energy.idf_builder import build_energy_model
+from simulation.energy.construction_from_properties import construction_from_properties
 from simulation.energy.simulate import run_energy
 from simulation.model import build_model
 from simulation.runner import df_summary, run_daylight, sda_summary
@@ -55,9 +56,12 @@ def build(room: dict, context: list[dict], context_meshes: list[dict] | None = N
 
 
 def _constructions(opts: dict) -> dict:
-    """The EPSM construction records named in the energy options."""
+    """The construction records of the energy options: from EPSM by name, or made from their properties."""
+    chosen = opts['constructions']
+    by_name = {element: value for element, value in chosen.items() if isinstance(value, str)}
+    by_properties = {element: construction_from_properties(element, value) for element, value in chosen.items() if isinstance(value, dict)}
     try:
-        return fetch_constructions(opts['constructions'])
+        return {**fetch_constructions(by_name), **by_properties}
     except LookupError as exc:
         raise BadInput(str(exc)) from exc
 

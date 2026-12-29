@@ -121,6 +121,13 @@ def test_energy_job_with_fake_energyplus(monkeypatch):
     assert packing.unpack(result['heating_hourly_kwh']).tolist() == pytest.approx([3.0, 1.0])
 
 
+def test_constructions_from_properties_join_the_ones_looked_up_in_epsm(monkeypatch):
+    monkeypatch.setattr(jobs, 'fetch_constructions', lambda names: {element: {'name': name} for element, name in names.items()})
+    glass = {'u_value_w_m2k': 0.9, 'g_value': 0.5}
+    records = jobs._constructions({'constructions': {'wall': 'Brick', 'window': glass}})
+    assert records == {'wall': {'name': 'Brick'}, 'window': {'name': 'window_from_properties', 'layers': [], **glass}}
+
+
 def test_unknown_construction_is_client_error(monkeypatch):
     def missing(names):
         raise LookupError('EPSM constructions not found: [x]')

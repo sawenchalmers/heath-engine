@@ -72,7 +72,8 @@ Full schemas are at `/docs`. A minimal request:
 - **Shared walls.** `room.shared_floors_by_edge` lists, per footprint edge,
   the floors whose wall touches a neighbour. Those walls become adiabatic
   and get no windows.
-- **Constructions** are names from the external EPSM service (`EPSM_BASE_URL`).
+- **Constructions** are names from the external EPSM service (`EPSM_BASE_URL`),
+  or constructions given by their properties; see [FORK_README.md](FORK_README.md).
 
 ### Small payloads
 
