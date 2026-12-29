@@ -72,7 +72,8 @@ Full schemas are at `/docs`. A minimal request:
 - **Shared walls.** `room.shared_floors_by_edge` lists, per footprint edge,
   the floors whose wall touches a neighbour. Those walls become adiabatic
   and get no windows.
-- **Constructions** are names from the external EPSM service (`EPSM_BASE_URL`).
+- **Constructions** are names from the external EPSM service (`EPSM_BASE_URL`),
+  or constructions given by their properties; see [FORK_README.md](FORK_README.md).
 
 ### Small payloads
 
@@ -244,7 +245,7 @@ EnergyPlus gets:
 - per-facade window ratio, with shared walls as adiabatic party walls;
 - the overhang, context buildings, and the building's own wings shading each other
   (L, U and courtyard plans);
-- the EPSM constructions and the Honeybee program's loads and schedules;
+- the constructions and the Honeybee program's loads and schedules;
 - ideal air, and natural ventilation.
 
 Window fins are not modelled. A run takes about 0.1 s, against 2 to 4 s for EnergyPlus.

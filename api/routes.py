@@ -140,7 +140,7 @@ async def hbjson_energy(body: EnergyRequest, request: Request):
     """The Honeybee Model /v1/energy would simulate, as a downloadable .hbjson.
 
     Same request as /v1/energy. The model (rooms, windows, shades, program,
-    EPSM constructions and ideal air) is built on an energy worker and nothing
+    constructions and ideal air) is built on an energy worker and nothing
     is simulated. Open it with HB Model from HBJSON, or Model.from_hbjson.
     """
     return _hbjson(await wait(*submit(celery_app.hbjson, _payload(body)), request))
@@ -152,7 +152,7 @@ async def hbjson_detailed(body: EnergyRequest, request: Request):
 
     Same request as /v1/energy. One model for daylight and energy, like the
     Grasshopper template: detailed windows with overhangs and fins, the daylight
-    floor(s) as zones of their own with sensor grids, EPSM constructions,
+    floor(s) as zones of their own with sensor grids, constructions,
     program and ideal air. Nothing is simulated.
     """
     payload = {**_payload(body), 'detailed': True}

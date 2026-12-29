@@ -4,6 +4,7 @@ import shutil
 
 import pytest
 
+from simulation.energy.construction_from_properties import construction_from_properties
 from simulation.energy.simulate import run_energy
 from tests import simulation_room
 
@@ -27,3 +28,17 @@ def test_six_storeys_add_up(tmp_path):
     assert len(result['heating_hourly_kwh']) == 8760
     assert abs(hourly - annual) < 0.05 * annual
     assert abs(monthly - annual) < 0.05 * annual
+
+
+def test_constructions_from_properties_change_the_result(tmp_path):
+    """Better insulation lowers the heating, and a higher g-value lets more of the sun in."""
+    room = simulation_room(footprint_coordinates=[[0, 0], [8, 0], [8, 6], [0, 6]], floors=1, wwr=0.4)
+
+    def run(name, element, properties):
+        constructions = {**CONSTRUCTIONS, element: construction_from_properties(element, properties)}
+        return run_energy(room, [], constructions, 'Office', False, 'weather/gothenburg_tmyx.epw', str(tmp_path / name))
+
+    poor, good = (run(f'wall_{u}', 'wall', {'heat_capacity_kj_m2k': 165, 'u_value_w_m2k': u}) for u in (1.0, 0.1))
+    assert good['heating_energy_kwh'] < poor['heating_energy_kwh']
+    dark, clear = (run(f'window_{g}', 'window', {'u_value_w_m2k': 1.0, 'g_value': g}) for g in (0.2, 0.7))
+    assert sum(clear['monthly_heat_balance']['solar']) > 2 * sum(dark['monthly_heat_balance']['solar'])

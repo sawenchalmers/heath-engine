@@ -8,7 +8,7 @@ the shared_floors_by_edge field and clockwise footprints.
 import pytest
 from pydantic import ValidationError
 
-from api.schemas import ContextMeshInput, DaylightRequest, RoomInput
+from api.schemas import ContextMeshInput, DaylightRequest, EnergyOptions, GrasshopperRequest, RoomInput
 
 ROOM = {'footprint_coordinates': [[0, 0], [8, 0], [8, 6], [0, 6]], 'floors': 3, 'wwr': 0.4}
 
@@ -118,3 +118,27 @@ def test_too_many_context_mesh_vertices_are_rejected(monkeypatch):
     DaylightRequest(room=ROOM, context_meshes=[MESH, MESH])
     with pytest.raises(ValidationError, match='11 vertices; at most 8'):
         DaylightRequest(room=ROOM, context_meshes=[MESH, MESH, {'vertices': MESH['vertices'][:3], 'faces': [[0, 1, 2]]}])
+
+
+class TestConstructionsFromProperties:
+    WALL = {'u_value_w_m2k': 0.2, 'heat_capacity_kj_m2k': 165}
+    NAMES = {'wall': 'w', 'floor': 'f', 'roof': 'r', 'window': 'g'}
+
+    def test_mix_with_epsm_names(self):
+        constructions = {**self.NAMES, 'wall': self.WALL, 'window': {'u_value_w_m2k': 0.9, 'g_value': 0.5}}
+        assert EnergyOptions(constructions=constructions).model_dump()['constructions'] == constructions
+
+    @pytest.mark.parametrize('wall, field, message', [
+        ('', 'EPSM name', 'at least 1 character'),
+        ({**WALL, 'u_value_w_m2k': 0.01}, 'u_value_w_m2k', 'greater than or equal to 0.05'),
+        ({'u_value_w_m2k': 0.2}, 'heat_capacity_kj_m2k', 'required'),
+    ])
+    def test_the_error_says_what_is_wrong_with_a_construction(self, wall, field, message):
+        with pytest.raises(ValidationError) as caught:
+            EnergyOptions(constructions={**self.NAMES, 'wall': wall})
+        first = caught.value.errors()[0]  # the one the API shows
+        assert first['loc'][-1] == field and message in first['msg']
+
+    def test_are_rejected_for_the_grasshopper_file(self):
+        with pytest.raises(ValidationError, match='only EPSM constructions'):
+            GrasshopperRequest(room=ROOM, energy={'constructions': {**self.NAMES, 'wall': self.WALL}})
