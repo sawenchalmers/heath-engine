@@ -128,10 +128,16 @@ class TestConstructionsFromProperties:
         constructions = {**self.NAMES, 'wall': self.WALL, 'window': {'u_value_w_m2k': 0.9, 'g_value': 0.5}}
         assert EnergyOptions(constructions=constructions).model_dump()['constructions'] == constructions
 
-    @pytest.mark.parametrize('wall', ['', {**WALL, 'u_value_w_m2k': 0}, {'u_value_w_m2k': 0.2}])
-    def test_rejects_an_empty_name_and_impossible_or_missing_properties(self, wall):
-        with pytest.raises(ValidationError):
+    @pytest.mark.parametrize('wall, field, message', [
+        ('', 'EPSM name', 'at least 1 character'),
+        ({**WALL, 'u_value_w_m2k': 0.01}, 'u_value_w_m2k', 'greater than or equal to 0.05'),
+        ({'u_value_w_m2k': 0.2}, 'heat_capacity_kj_m2k', 'required'),
+    ])
+    def test_the_error_says_what_is_wrong_with_a_construction(self, wall, field, message):
+        with pytest.raises(ValidationError) as caught:
             EnergyOptions(constructions={**self.NAMES, 'wall': wall})
+        first = caught.value.errors()[0]  # the one the API shows
+        assert first['loc'][-1] == field and message in first['msg']
 
     def test_are_rejected_for_the_grasshopper_file(self):
         with pytest.raises(ValidationError, match='only EPSM constructions'):

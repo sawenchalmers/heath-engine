@@ -13,7 +13,7 @@ from __future__ import annotations
 from typing import Annotated, Any, Dict, Literal, Optional, Union
 
 from ladybug_geometry.geometry2d import Point2D, Polygon2D
-from pydantic import BaseModel, Field, FiniteFloat, field_validator, model_validator
+from pydantic import BaseModel, Discriminator, Field, FiniteFloat, Tag, field_validator, model_validator
 
 from simulation.geometry import footprint, signed_area
 
@@ -250,18 +250,25 @@ class OpaqueConstruction(BaseModel):
 class WindowConstruction(BaseModel):
     """A window given by its properties instead of an EPSM name."""
     u_value_w_m2k: float = Field(..., ge=0.3, le=6)
-    g_value: float = Field(..., ge=0.05, le=0.95, description='Solar heat gain coefficient (SHGC).')
+    g_value: float = Field(..., ge=0.05, le=0.9, description='Solar heat gain coefficient (SHGC).')
 
 
-EpsmName = Annotated[str, Field(min_length=1)]
+def _name_or_properties(value) -> str:
+    """Which of the two forms a construction has, so that an error is about that form only."""
+    return 'properties' if isinstance(value, (dict, BaseModel)) else 'EPSM name'
+
+
+EpsmName = Annotated[str, Field(min_length=1), Tag('EPSM name')]
+OpaqueChoice = Annotated[Union[EpsmName, Annotated[OpaqueConstruction, Tag('properties')]], Discriminator(_name_or_properties)]
+WindowChoice = Annotated[Union[EpsmName, Annotated[WindowConstruction, Tag('properties')]], Discriminator(_name_or_properties)]
 
 
 class Constructions(BaseModel):
     """Per element: a construction's name as listed by the EPSM service, or its properties."""
-    wall: Union[EpsmName, OpaqueConstruction]
-    floor: Union[EpsmName, OpaqueConstruction]
-    roof: Union[EpsmName, OpaqueConstruction]
-    window: Union[EpsmName, WindowConstruction]
+    wall: OpaqueChoice
+    floor: OpaqueChoice
+    roof: OpaqueChoice
+    window: WindowChoice
 
 
 class EnergyOptions(BaseModel):

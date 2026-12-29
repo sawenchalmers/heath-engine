@@ -44,8 +44,9 @@ Additions only, so ace-sim-api's clients keep working.
     roof is simulated as two layers that together reach the U-value (with 0.17 m²K/W of surface resistance, as in
     EPSM's U-values): insulation on the outside, and on the inside a layer with the heat capacity. A floor, between two
     storeys, is one even layer. Heat capacity: about 20 is light (timber), 165 medium (10 cm of brick) and 390 heavy
-    (20 cm of concrete).
-  - window: `{"u_value_w_m2k": 0.9, "g_value": 0.5}`. EPSM windows keep the fixed 0.40.
+    (20 cm of concrete). Allowed: U-value 0.05–4, heat capacity 5–400.
+  - window: `{"u_value_w_m2k": 0.9, "g_value": 0.5}`. Allowed: U-value 0.3–6, g-value 0.05–0.9. EPSM windows
+    keep a fixed g-value of 0.40.
 
   An engine without this rejects the object with a 422, so a client never gets results for another construction. The
   Grasshopper files (`/v1/grasshopper/*`) look constructions up in EPSM by name, so they reject these for now;
